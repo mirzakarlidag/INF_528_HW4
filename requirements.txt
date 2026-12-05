@@ -1,0 +1,7 @@
+neo4j>=5.20
+rdflib>=7.0
+rdflib-neo4j>=1.1
+ollama>=0.5
+python-dotenv>=1.0
+pandas>=2.2
+pyyaml>=6.0

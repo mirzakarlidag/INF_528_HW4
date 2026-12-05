@@ -1,0 +1,48 @@
+# Few-shot examples: shown to the LLM before every question, as earlier turns of the chat.
+# They teach the *shape* of good queries (exact names, aliases, inferred flag, symmetric
+# relationships, shortest paths, the ontology). Keep them different from the questions in
+# eval/questions.yaml, otherwise the evaluation measures memorisation, not generalisation.
+# Check that they still run after the graph changes:  python -m eval.run_eval --check
+
+- question: Tell me about Samwise Gamgee.
+  cypher: |-
+    MATCH (c {name: 'Samwise Gamgee'})
+    RETURN c.name AS name, labels(c)[0] AS kind, c.race AS race, c.title AS title, c.description AS description
+
+- question: Where does Strider come from?
+  cypher: |-
+    MATCH (c)-[r:FROM]->(p:Place)
+    WHERE 'Strider' IN c.aliases
+    RETURN c.name AS character, p.name AS place, coalesce(r.inferred, false) AS inferred
+
+- question: What is the relationship between Merry and Pippin?
+  cypher: |-
+    MATCH (a {name: 'Meriadoc Brandybuck'})-[r]-(b {name: 'Peregrin Took'})
+    RETURN type(r) AS relationship, startNode(r).name AS from_node, endNode(r).name AS to_node,
+           coalesce(r.inferred, false) AS inferred
+
+- question: Who are Boromir's companions?
+  cypher: |-
+    MATCH (c {name: 'Boromir'})-[r:COMPANION_OF]-(other)
+    RETURN other.name AS companion, r.via AS through_group, coalesce(r.inferred, false) AS inferred
+    ORDER BY companion LIMIT 50
+
+- question: How is Bilbo Baggins connected to Mount Doom?
+  cypher: |-
+    MATCH (x {name: 'Bilbo Baggins'}), (y {name: 'Mount Doom'})
+    MATCH p = shortestPath((x)-[*..6]-(y))
+    RETURN [n IN nodes(p) | n.name] AS path, [r IN relationships(p) | type(r)] AS relationships,
+           [r IN relationships(p) | coalesce(r.inferred, false)] AS inferred
+
+- question: List all the places in the graph.
+  cypher: |-
+    MATCH (n)-[r:INSTANCE_OF]->(:Class {name: 'Place'})
+    RETURN n.name AS place, n.type AS type, coalesce(r.inferred, false) AS inferred
+    ORDER BY place LIMIT 50
+
+- question: Compare how many artifacts Bilbo Baggins and Gollum previously carried.
+  cypher: |-
+    MATCH (c)-[r:PREVIOUSLY_CARRIED]->(a:Artifact)
+    WHERE c.name IN ['Bilbo Baggins', 'Gollum']
+    RETURN c.name AS character, count(a) AS artifacts, collect(a.name) AS artifact_names,
+           collect(DISTINCT coalesce(r.inferred, false)) AS inferred

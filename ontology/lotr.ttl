@@ -1,0 +1,115 @@
+@prefix lotr: <http://example.org/lotr#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+lotr:Artifact a rdfs:Class ;
+    rdfs:label "Artifact" ;
+    rdfs:comment "A named object of importance, such as a ring or a sword." .
+
+lotr:Character a rdfs:Class ;
+    rdfs:label "Character" ;
+    rdfs:comment "A person or being who acts in the story." .
+
+lotr:Dwarf a rdfs:Class ;
+    rdfs:label "Dwarf" ;
+    rdfs:comment "A member of the Dwarves." ;
+    rdfs:subClassOf lotr:Character .
+
+lotr:Elf a rdfs:Class ;
+    rdfs:label "Elf" ;
+    rdfs:comment "A member of the Elves." ;
+    rdfs:subClassOf lotr:Character .
+
+lotr:Group a rdfs:Class ;
+    rdfs:label "Group" ;
+    rdfs:comment "A company of characters, such as the Fellowship of the Ring." .
+
+lotr:Hobbit a rdfs:Class ;
+    rdfs:label "Hobbit" ;
+    rdfs:comment "A Hobbit of the Shire." ;
+    rdfs:subClassOf lotr:Character .
+
+lotr:Maia a rdfs:Class ;
+    rdfs:label "Maia" ;
+    rdfs:comment "A Maia: an angelic spirit, e.g. Sauron or the Wizards." ;
+    rdfs:subClassOf lotr:Character .
+
+lotr:Man a rdfs:Class ;
+    rdfs:label "Man" ;
+    rdfs:comment "A member of the race of Men." ;
+    rdfs:subClassOf lotr:Character .
+
+lotr:Place a rdfs:Class ;
+    rdfs:label "Place" ;
+    rdfs:comment "A region, realm, settlement or landmark of Middle-earth." .
+
+lotr:Wizard a rdfs:Class ;
+    rdfs:label "Wizard" ;
+    rdfs:comment "One of the Istari (Wizards), Maiar sent to Middle-earth." ;
+    rdfs:subClassOf lotr:Maia .
+
+lotr:CARRIES a rdf:Property ;
+    rdfs:label "CARRIES" ;
+    rdfs:domain lotr:Character ;
+    rdfs:range lotr:Artifact .
+
+lotr:COMPANION_OF a rdf:Property ;
+    rdfs:label "COMPANION_OF" ;
+    rdfs:domain lotr:Character ;
+    rdfs:range lotr:Character .
+
+lotr:DIED_AT a rdf:Property ;
+    rdfs:label "DIED_AT" ;
+    rdfs:domain lotr:Character ;
+    rdfs:range lotr:Place .
+
+lotr:FELL_AT a rdf:Property ;
+    rdfs:label "FELL_AT" ;
+    rdfs:domain lotr:Character ;
+    rdfs:range lotr:Place .
+
+lotr:FORGED_BY a rdf:Property ;
+    rdfs:label "FORGED_BY" ;
+    rdfs:domain lotr:Artifact ;
+    rdfs:range lotr:Character .
+
+lotr:FORGED_IN a rdf:Property ;
+    rdfs:label "FORGED_IN" ;
+    rdfs:domain lotr:Artifact ;
+    rdfs:range lotr:Place .
+
+lotr:FROM a rdf:Property ;
+    rdfs:label "FROM" ;
+    rdfs:domain lotr:Character ;
+    rdfs:range lotr:Place .
+
+lotr:LEADS a rdf:Property ;
+    rdfs:label "LEADS" ;
+    rdfs:domain lotr:Character ;
+    rdfs:range lotr:Group .
+
+lotr:LOCATED_IN a rdf:Property ;
+    rdfs:label "LOCATED_IN" ;
+    rdfs:domain lotr:Place ;
+    rdfs:range lotr:Place .
+
+lotr:MEMBER_OF a rdf:Property ;
+    rdfs:label "MEMBER_OF" ;
+    rdfs:domain lotr:Character ;
+    rdfs:range lotr:Group .
+
+lotr:PREVIOUSLY_CARRIED a rdf:Property ;
+    rdfs:label "PREVIOUSLY_CARRIED" ;
+    rdfs:domain lotr:Character ;
+    rdfs:range lotr:Artifact .
+
+lotr:ROUTE_TO a rdf:Property ;
+    rdfs:label "ROUTE_TO" ;
+    rdfs:domain lotr:Place ;
+    rdfs:range lotr:Place .
+
+lotr:RULES a rdf:Property ;
+    rdfs:label "RULES" ;
+    rdfs:domain lotr:Character ;
+    rdfs:range lotr:Place .
+

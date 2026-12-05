@@ -2,30 +2,37 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Project status
+## Project
 
-This is a group assignment for INF 528, Assignment #4: Knowledge Graph Construction and GraphRAG Chatbot Simulation. The full spec is in `Assignment4.pdf`, which is gitignored and exists only locally, so a fresh clone won't have it. The sections below summarize it. There is no code yet, and the group has not picked a topic yet. Update this file with real commands and the chosen topic once they exist.
+Group assignment (3 people) for INF 528, Assignment #4: "LPG + Ontology + Inference = Knowledge Graph", then a GraphRAG (Text2Cypher) chatbot on top. Topic: **The Lord of the Rings, the Fellowship and Middle-earth**. The spec is `Assignment4.pdf`; it is gitignored and exists only locally. The approved plan (Turkish: summary, schema contract, schedule, roles) is `docs/plan.md`; the concept explanations are in `docs/learning-notes.md`.
 
-**Repo:** https://github.com/mirzakarlidag/INF_528_HW4 (remote `origin`, branch `main`). The repo is **public**. Never commit LLM API keys or Neo4j credentials (URI, user, password): read them from environment variables or Colab secrets. `.env` is gitignored.
+- **Deadline:** Mon 7 Dec 2026, 23:59. **Presentation:** Tue 8 Dec 2026, 10 min.
+- **Repo:** https://github.com/mirzakarlidag/INF_528_HW4 (public, branch `main`). Never commit LLM keys or Neo4j credentials; they live in `.env` (gitignored) or Colab Secrets.
+- **Division of work (hybrid):** team member A writes the entity list and `cypher/01_lpg.cypher` by hand (the assignment requires hand-written CREATE statements: do not generate them). B writes inference rule R1 in `cypher/04_inference.cypher`. Claude writes the Python code and the other Cypher scripts, and explains them. The user and the team communicate in Turkish; code, README and report are in English, and `docs/learning-notes.md` is in Turkish.
 
-**Deadline:** Monday, 7 December 2026, 23:59. **Presentation:** Tuesday, 8 December 2026 (10 min).
+## Commands
 
-## Pipeline to build (each stage builds on the previous one)
+Run everything from the repo root with the venv (`python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`). Settings come from Colab secrets, then env vars, then `.env` (see `.env.example` and `settings.py`).
 
-1. **LPG (Labeled Property Graph):** Neo4j graph built from hand-written Cypher `CREATE` statements, based on about 5 pages of source text on the chosen topic. It needs at least 15 nodes and at least 20 relationships, with meaningful labels and properties. Downloaded or ready-made graphs are not allowed. Add no ontology or classes at this stage.
-2. **Ontology + inference (LPG → KG):**
-   - Write an RDFS ontology in Turtle (`.ttl`), generated with Python `rdflib`. It needs 2–3 `rdfs:Class`, at least one `rdfs:subClassOf`, and `rdfs:domain`/`rdfs:range` on at least 3 relationship types.
-   - Load the ontology into Neo4j with **rdflib-neo4j** (required). n10s is an option only on self-hosted Neo4j, because it does not work on Aura.
-   - Link every graph node to its ontology class node with `INSTANCE_OF`. **Class and property names in the ontology must exactly match the node labels and relationship types in the graph**, so the two can be joined.
-   - Write a Cypher query that checks the graph's relationships against the declared domain and range, and report any violations.
-   - Write at least one Cypher inference rule that creates at least 3 new relationships, each marked `inferred: true`. Inferred and explicit relationships must stay distinguishable by this property, because the chatbot depends on it.
-3. **GraphRAG chatbot (Google Colab / Python):** user question → LLM (Text2Cypher, with the graph schema in the prompt) → Neo4j → LLM (grounded answer). Every answer must say whether it came from an explicit or an inferred relationship (check the `inferred` property). Test it with at least 5 question types (entity info, relationship, path-finding, listing, comparison), including at least one explicit case and at least one inferred case.
+```bash
+python -m scripts.run_cypher cypher/01_lpg.cypher                # run any .cypher file statement by statement
+python -m ontology.build_ontology                                # write ontology/lotr.ttl (rdflib)
+python -m ontology.load_ontology [--reset]                       # load it with rdflib-neo4j
+python -m scripts.run_cypher cypher/02_instance_of.cypher cypher/03_domain_range_check.cypher cypher/04_inference.cypher
+python -m chatbot.graphrag "Who is Gandalf?"                     # one question (no args = interactive)
+python -m chatbot.graphrag --show-schema                         # schema text given to the LLM (no LLM needed)
+python -m eval.run_eval --check                                  # gold + few-shot queries run? (no LLM needed)
+python -m eval.run_eval --split dev [--model M] [--name N] [--no-catalog|--no-fewshot|--no-json|--think]
+```
 
-## Deliverables
+For local testing without Aura: `docker run -d --name inf528-neo4j -p 7474:7474 -p 7687:7687 -e NEO4J_AUTH=neo4j/testpassword123 neo4j:latest`, then set `NEO4J_URI=bolt://localhost:7687`.
 
-- A GitHub repo with a short README on how to run the code
-- A Cypher export file holding every `CREATE` statement (LPG + `INSTANCE_OF` links + inference)
-- The `.ttl` ontology file and the code that loads it into Neo4j
-- The chatbot notebook or `.py` file. **It must not contain API keys:** read them from environment variables or Colab secrets.
-- A 3–4 page PDF report, plus an appendix: entity/relationship list, graph schema, full TTL, the prompts used, and a full test table with the generated Cypher, raw result and final answer. Add an AI-use note.
-- The presentation (PPTX/PDF), showing the LPG → KG before/after comparison and 2–3 chatbot Q&A examples
+## Architecture
+
+- **Graph pipeline (order matters):** `01_lpg` (LPG) → `ontology/load_ontology.py` → `02_instance_of` → `03_domain_range_check` → `04_inference` → re-run `03`. Writing `01_lpg` again wipes the LPG (it keeps the `:Resource` ontology nodes), so `02` and `04` must be re-run afterwards.
+- **Name contract:** node labels and relationship types in the LPG must equal the class and property names in `ontology/build_ontology.py` (`CLASSES`, `PROPERTIES`). `02_instance_of` copies each ontology URI's local name into `name` and links nodes by label = class name.
+- **rdflib-neo4j mapping (IGNORE strategy, verified):** resources become `:Resource {uri}`; `rdf:type` becomes a label (`:Class`, `:Property`); `rdfs:subClassOf/domain/range` become `:subClassOf/:domain/:range` relationships. The loader needs the unique constraint on `:Resource(uri)`.
+- **Inference:** every inferred relationship carries `inferred: true` and `rule` (`R1` = COMPANION_OF from shared Group membership, stored once per pair with `a.name < b.name`, so query it without direction; `R2` = INSTANCE_OF to superclasses via `subClassOf*`).
+- **Chatbot (`chatbot/graphrag.py`):** the schema is introspected from the DB (`load_schema`), so the prompt follows graph changes automatically. Flow: Text2Cypher on a local Ollama model, with JSON output via `format` → `validate` (read-only, known labels and relationship types) + `EXPLAIN` → read transaction → retry with the error, up to `max_retries` → `decide_provenance` (in code: `inferred` flags returned by the query, inferred-only relationship types, class stats for INSTANCE_OF) → grounded answer, with a provenance sentence appended by code. Prompts live in `chatbot/prompts.py`; few-shot examples are in `chatbot/fewshot.yaml`.
+- **Evaluation (`eval/run_eval.py`):** `eval/questions.yaml` has dev/test splits with gold Cypher. Tune on dev and report test. Few-shot questions must not duplicate eval questions (the script warns if they do). Results are written as CSVs in `eval/results/`.
+- **Local LLM constraint:** the dev machine is a Mac mini M4 with 16 GB; only models of about 8–14B (Q4) fit. Candidates are `qwen3:8b`, `qwen2.5-coder:7b` and `tomasonjo/llama3-text2cypher-demo`. The deliverable chatbot must also run in Google Colab, using Ollama on a T4 runtime with the same model; AuraDB Free is the shared database for that reason.

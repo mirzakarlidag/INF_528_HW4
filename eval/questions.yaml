@@ -1,0 +1,39 @@
+# Evaluation questions, each with a correct ("gold") Cypher query written by the team (A).
+#   id           short unique id
+#   split        dev  = used while tuning the prompt and the model
+#                test = used only for the final numbers in the report (never tune on these)
+#   type         entity | relationship | path | listing | comparison | class
+#   provenance   explicit | inferred | mixed  (what the correct answer rests on)
+#   question     the question as an imaginary user would ask it
+#   gold_cypher  a correct query; its result is the reference the chatbot is compared with
+# Aim for ~24 questions (~8 dev, ~16 test) covering every type, with several inferred ones.
+# Check that every gold query runs and returns rows:  python -m eval.run_eval --check
+#
+# The three entries below are EXAMPLES of the format: keep, edit or replace them.
+
+- id: q01
+  split: dev
+  type: entity
+  provenance: explicit
+  question: Who is Gandalf?
+  gold_cypher: |-
+    MATCH (c {name: 'Gandalf'})
+    RETURN c.name AS name, c.title AS title, c.description AS description
+
+- id: q02
+  split: dev
+  type: relationship
+  provenance: inferred
+  question: What is the relationship between Legolas and Gimli?
+  gold_cypher: |-
+    MATCH ({name: 'Legolas'})-[r]-({name: 'Gimli'})
+    RETURN type(r) AS relationship, coalesce(r.inferred, false) AS inferred
+
+- id: q03
+  split: dev
+  type: class
+  provenance: mixed
+  question: Which Maiar appear in the story?
+  gold_cypher: |-
+    MATCH (n)-[r:INSTANCE_OF]->(:Class {name: 'Maia'})
+    RETURN n.name AS name, coalesce(r.inferred, false) AS inferred
