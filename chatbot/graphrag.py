@@ -228,19 +228,33 @@ def _inferred_flags(value, key: str = ""):
         yield value
 
 
+def _strings(value):
+    if isinstance(value, dict):
+        for v in value.values():
+            yield from _strings(v)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _strings(item)
+    elif isinstance(value, str):
+        yield value
+
+
 def decide_provenance(cypher: str, rows: list[dict] | None, schema: GraphSchema) -> tuple[str, set[str]]:
     """Decide in code whether the answer rests on explicit facts, inferred ones, or both.
 
     Evidence used, strongest first: the `inferred` flags the query returned; relationship
     types whose relationships are all inferred (e.g. COMPANION_OF); and, for INSTANCE_OF,
     the classes named in the query (links to superclasses are inferred by rule R2).
+    Relationship types count as used when the query names them or returns them as values
+    (type(r) or a path's relationship list), so patterns like [*..6] are covered too.
     """
     if rows is None:
         return "error", set()
     if not rows:
         return "none", set()
 
-    used = relationship_types(cypher)
+    returned = {s for row in rows for s in _strings(row)} & (schema.rel_types | ONTOLOGY_RELS)
+    used = relationship_types(cypher) | returned
     sources: set[str] = set()
     flags = [flag for row in rows for flag in _inferred_flags(row)]
     if flags:
@@ -272,8 +286,14 @@ def decide_provenance(cypher: str, rows: list[dict] | None, schema: GraphSchema)
 
 
 def provenance_sentence(label: str, rules: set[str]) -> str:
-    described = ", ".join(prompts.RULE_DESCRIPTIONS.get(rule, rule) for rule in sorted(rules)) or "inference rules"
-    return prompts.PROVENANCE_SENTENCES[label].replace("<<RULES>>", described)
+    described = [prompts.RULE_DESCRIPTIONS.get(rule, rule) for rule in sorted(rules)]
+    if not described:
+        text = "inference rules"
+    elif len(described) == 1:
+        text = "inference rule " + described[0]
+    else:
+        text = "inference rules " + " and ".join(described)
+    return prompts.PROVENANCE_SENTENCES[label].replace("<<RULES>>", text)
 
 
 def extract_cypher(reply: str) -> str:

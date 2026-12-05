@@ -31,6 +31,7 @@
   cypher: |-
     MATCH (x {name: 'Bilbo Baggins'}), (y {name: 'Mount Doom'})
     MATCH p = shortestPath((x)-[*..6]-(y))
+    WHERE none(n IN nodes(p) WHERE n:Resource)
     RETURN [n IN nodes(p) | n.name] AS path, [r IN relationships(p) | type(r)] AS relationships,
            [r IN relationships(p) | coalesce(r.inferred, false)] AS inferred
 

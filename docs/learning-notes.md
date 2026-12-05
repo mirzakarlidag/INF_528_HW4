@@ -72,12 +72,13 @@ Bir sorunun yolculuğu:
 2. **Text2Cypher:** Yerel LLM'e şema, kurallar ve birkaç örnek soru-sorgu çifti (few-shot) verilir. Model `{"cypher": "..."}` biçiminde JSON döndürmeye zorlanır (Ollama `format`), `temperature` 0'dır.
 3. **Doğrulama ve çalıştırma:** Sorgu yazma komutu içeriyorsa veya şemada olmayan bir etiket ya da ilişki tipi kullanıyorsa reddedilir, sözdizimi `EXPLAIN` ile denetlenir ve sorgu salt-okunur bir işlemde çalışır. Hata çıkarsa ya da sonuç boşsa sorun modele geri anlatılır ve en fazla 2 kez düzeltmesi istenir.
 4. **Kaynak (provenance) kodla belirlenir:** Dönen `inferred` bayraklarına, yalnızca kuralla üretilen ilişki tiplerine (`COMPANION_OF`) ve sorgudaki sınıflara bakılır. Sonuç açık, çıkarım ya da karışık olarak etiketlenir. Bu işi LLM'e bırakmıyoruz, çünkü kod her seferinde doğru söyler.
-5. **Cevap:** LLM yalnızca dönen satırlara dayanarak 1–4 cümle yazar. Kaynak cümlesini cevabın sonuna kod ekler.
+5. **Cevap:** LLM yalnızca dönen satırlara dayanarak 1–3 cümle yazar; sonuçta olmayan arka plan bilgisi eklemesi yasak. Kaynak cümlesini cevabın sonuna kod ekler.
 
 ### 2.8 Değerlendirme: `eval/run_eval.py`
 - Her sorunun ekipçe yazılmış doğru (gold) bir Cypher'ı var. Chatbot'un sorgusunun sonucu, bu sorgunun sonucuyla karşılaştırılır.
 - **Dev/test ayrımı:** Prompt'u ve örnekleri dev sorularına bakarak iyileştiriyoruz; rapordaki sayılar ise hiç bakmadığımız test sorularından geliyor. Böylece prompt'u sorulara ezberletmiş olmuyoruz.
-- **Metrikler:** sorgu çalıştı mı (`ran`), sonuç birebir aynı mı (`exact`), doğru değerlerin ne kadarı bulundu (`recall`), kaynak etiketi doğru mu (`prov_ok`), kaç denemede bulundu (`attempts`), ne kadar sürdü.
+- **Metrikler:** sorgu çalıştı mı (`ran`), aynı satırlar mı döndü (`exact`), doğru değerlerin ne kadarı bulundu (`recall`), kaynak etiketi doğru mu (`prov_ok`), kaç denemede bulundu (`attempts`), ne kadar sürdü.
+- **`exact` neden fazla sütuna izin veriyor:** Satır sayısı aynı olmalı ve her gold satırının değerleri, chatbot'un farklı bir satırında bulunmalı. Fazladan sütun hata sayılmıyor, çünkü gold sorgunun hangi sütunları döndürdüğü keyfi. "Who is Gandalf?" sorusuna adının yanında ırkını da döndürmek yanlış değil. İlk denemede katı eşitlik kullandığımız için doğru cevaplar 0 almıştı.
 - **Deneyler:** önce model karşılaştırması, sonra her iyileştirmeyi tek tek kapatıp açarak (`--no-catalog`, `--no-fewshot`, `--no-json`, `--think`) etkisini ölçmek.
 
 ## 3. Sözlük

@@ -26,7 +26,7 @@ question → local LLM writes Cypher → Neo4j AuraDB → local LLM writes an an
 | `chatbot/graphrag_chatbot.ipynb` | The chatbot notebook (Google Colab or local Jupyter) |
 | `eval/questions.yaml`, `eval/run_eval.py`, `eval/results/` | Test questions with gold queries, the evaluation script and its results |
 | `scripts/run_cypher.py` | Runs a `.cypher` file statement by statement |
-| `docs/` | Learning notes (Turkish) and the AI-use log |
+| `docs/` | Project plan and learning notes (Turkish), failure log, AI-use log |
 
 ## Setup (local)
 

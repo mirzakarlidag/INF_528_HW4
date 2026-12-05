@@ -11,8 +11,9 @@ Each run writes eval/results/<date-time>_<name>_<split>.csv and prints a summary
 
 Metrics per question:
   ran         the generated query executed without error
-  exact       its rows equal the gold rows (values compared as sets; column names, column
-              order and `inferred` flags ignored)
+  exact       same rows as the gold result: equal row count, and every gold row's values are
+              found inside a different generated row (extra columns allowed; column names,
+              column order and `inferred` flags ignored)
   recall      share of the gold values that also appear in the generated result
   prov_ok     the provenance decided by the code equals the expected one
   attempts    LLM calls needed (1 = right first time; more = corrected after an error/empty result)
@@ -21,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import json
 import re
 from pathlib import Path
 
@@ -79,14 +81,27 @@ def _flatten(value, key: str = ""):
 
 
 def compare(gold_rows: list[dict], rows: list[dict] | None) -> tuple[bool, float]:
+    """Return (exact, recall) for a generated result against the gold result.
+
+    exact: same number of rows, and every gold row is found inside a different generated
+    row. Extra columns are allowed, because the gold query's choice of columns is arbitrary
+    (returning a character's race as well as its name is not an error).
+    """
     if rows is None:
         return False, 0.0
-    gold_sig = {tuple(sorted(_flatten(r))) for r in gold_rows}
-    sig = {tuple(sorted(_flatten(r))) for r in rows}
+    gold_sets = sorted((set(_flatten(r)) for r in gold_rows), key=len, reverse=True)
+    unused = [set(_flatten(r)) for r in rows]
+    exact = len(gold_sets) == len(unused)
+    for gold in gold_sets:
+        match = next((row for row in unused if gold <= row), None)
+        if match is None:
+            exact = False
+            break
+        unused.remove(match)
     gold_values = {v for r in gold_rows for v in _flatten(r)}
     values = {v for r in rows for v in _flatten(r)}
     recall = len(gold_values & values) / len(gold_values) if gold_values else float(not values)
-    return gold_sig == sig, recall
+    return exact, recall
 
 
 def check(questions: list[dict]) -> None:
@@ -129,8 +144,9 @@ def evaluate(rag: GraphRAG, questions: list[dict], answers: bool = False) -> pd.
                 "seconds": round(result.seconds, 1),
                 "cypher": result.cypher,
                 "problem": last.problem or "",
-                "rows": len(result.rows) if result.rows is not None else None,
-                "gold_rows": len(gold_rows),
+                "n_rows": len(result.rows) if result.rows is not None else None,
+                "n_gold_rows": len(gold_rows),
+                "result": json.dumps(result.rows, default=str, ensure_ascii=False)[:2000],
                 "answer": result.answer,
             }
         )
