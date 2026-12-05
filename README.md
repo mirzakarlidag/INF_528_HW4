@@ -23,6 +23,7 @@ question → local LLM writes Cypher → Neo4j AuraDB → local LLM writes an an
 | `cypher/03_domain_range_check.cypher` | Checks relationships against `rdfs:domain` / `rdfs:range` |
 | `cypher/04_inference.cypher` | Inference rules; the relationships they create carry `inferred: true` |
 | `chatbot/graphrag.py`, `chatbot/prompts.py`, `chatbot/fewshot.yaml` | Task 3: the GraphRAG pipeline and its prompts |
+| `chatbot/graphrag_chatbot.ipynb` | The chatbot notebook (Google Colab or local Jupyter) |
 | `eval/questions.yaml`, `eval/run_eval.py`, `eval/results/` | Test questions with gold queries, the evaluation script and its results |
 | `scripts/run_cypher.py` | Runs a `.cypher` file statement by statement |
 | `docs/` | Learning notes (Turkish) and the AI-use log |
@@ -67,6 +68,12 @@ python -m eval.run_eval --check                # do all gold queries and few-sho
 python -m eval.run_eval --split dev            # tune on dev questions
 python -m eval.run_eval --split test --model qwen2.5-coder:7b --name coder7b
 ```
+
+## Google Colab
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/mirzakarlidag/INF_528_HW4/blob/main/chatbot/graphrag_chatbot.ipynb)
+
+`chatbot/graphrag_chatbot.ipynb` runs the chatbot end to end in Colab. It clones this repository, installs the requirements and Ollama, and pulls the same model onto a T4 GPU runtime. It connects to AuraDB with the Colab Secrets `NEO4J_URI`, `NEO4J_USERNAME` and `NEO4J_PASSWORD`. The same notebook also runs locally in Jupyter.
 
 ## Secrets
 
